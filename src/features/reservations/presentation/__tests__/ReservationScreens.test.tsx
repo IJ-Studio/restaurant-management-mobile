@@ -99,7 +99,11 @@ describe('Reservaciones', () => {
     await fireEvent.changeText(screen.getByLabelText('Correo'), 'laura');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar reservación' }));
 
-    expect(screen.getByText('Escribe el nombre del cliente (2 a 150 caracteres).')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Escribe el nombre de quien reserva: solo letras, espacios, guion o apóstrofo (2 a 120).',
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Escribe un correo válido.')).toBeOnTheScreen();
     expect(screen.getByText('Elige la fecha y la hora.')).toBeOnTheScreen();
     expect(deps.createReservationUseCase.execute).not.toHaveBeenCalled();
