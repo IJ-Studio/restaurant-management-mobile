@@ -46,8 +46,14 @@ describe('HU-04 Registrar reservación de mesa', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar reservación' }));
 
     // Assert
-    expect(screen.getByText('Escribe el nombre de quien reserva: solo letras, espacios, guion o apóstrofo (2 a 120).')).toBeOnTheScreen();
-    expect(screen.getByText('Escribe un teléfono válido: 10 dígitos en México o de 6 a 12 con otra lada.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Escribe el nombre de quien reserva: solo letras, espacios, guion o apóstrofo (2 a 120).',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Escribe un teléfono válido: 10 dígitos en México o de 6 a 12 con otra lada.'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Elige la fecha y la hora.')).toBeOnTheScreen();
     expect(reservationPosts(app)).toHaveLength(0);
   });
