@@ -18,7 +18,7 @@ function ListProbe({ route }: { route: { params?: { notice?: string } } }) {
 async function renderStatus(
   execute: jest.Mock,
   status = 'pendiente',
-  contact: { phone?: string; email?: string; when?: string } = {},
+  contact: { phone?: string; email?: string; when?: string; dateTime?: string } = {},
 ) {
   const deps = makeTestDependencies({ changeReservationStatusUseCase: { execute } });
   await renderWithProviders(
@@ -43,13 +43,23 @@ async function renderStatus(
 }
 
 describe('ReservationStatusScreen', () => {
-  it('muestra los cinco estados de la web y no deja guardar sin cambios', async () => {
-    await renderStatus(jest.fn());
+  it('muestra solo los cambios que acepta el API (como la web) y no deja guardar sin cambios', async () => {
+    await renderStatus(jest.fn(), 'pendiente', { dateTime: new Date(Date.now() + 86_400_000).toISOString() });
 
     expect(screen.getByRole('header')).toHaveTextContent('Estado de Laura Méndez');
-    for (const label of ['Pendiente', 'Confirmada', 'Completada', 'Cancelada', 'No se presentó']) {
+    for (const label of ['Pendiente', 'Confirmada', 'Cancelada']) {
       expect(screen.getByRole('radio', { name: label })).toBeOnTheScreen();
     }
+    // Pendiente no salta a completada; «no se presentó» espera a que pase la hora (G-02).
+    expect(screen.queryByRole('radio', { name: 'Completada' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'No se presentó' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Guardar estado' })).toBeDisabled();
+  });
+
+  it('una reserva cerrada no ofrece cambios y lo dice', async () => {
+    await renderStatus(jest.fn(), 'completada');
+    expect(screen.getByText('Esa reserva ya no se puede modificar.')).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Confirmada' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Guardar estado' })).toBeDisabled();
   });
 
@@ -61,7 +71,10 @@ describe('ReservationStatusScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar estado' }));
 
     expect(await screen.findByText('Estado guardado: Confirmada')).toBeOnTheScreen();
-    expect(execute).toHaveBeenCalledWith('r-1', 'confirmada', '');
+    expect(execute).toHaveBeenCalledWith('r-1', 'confirmada', '', {
+      status: 'pendiente',
+      dateTime: undefined,
+    });
   });
 
   it('al cancelar pide el motivo antes de enviar', async () => {
@@ -76,7 +89,10 @@ describe('ReservationStatusScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Motivo de la cancelación'), 'No llegó el grupo');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar estado' }));
 
-    expect(execute).toHaveBeenCalledWith('r-1', 'cancelada', 'No llegó el grupo');
+    expect(execute).toHaveBeenCalledWith('r-1', 'cancelada', 'No llegó el grupo', {
+      status: 'pendiente',
+      dateTime: undefined,
+    });
   });
 
   it('si el API rechaza muestra el motivo', async () => {
@@ -87,7 +103,7 @@ describe('ReservationStatusScreen', () => {
       );
     await renderStatus(execute);
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'Completada' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Confirmada' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar estado' }));
 
     expect(
