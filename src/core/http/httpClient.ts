@@ -187,10 +187,15 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-/** NestJS responde `{ message: string | string[] }`; se usa solo si es texto legible. */
+/**
+ * NestJS responde `{ message: string | string[] }`; se usa solo si es texto legible. Una validación
+ * del API llega como `message: 'Datos inválidos.'` con el motivo en `details`: se muestra el motivo.
+ */
 function errorMessage(data: unknown): string | null {
   if (data && typeof data === 'object' && 'message' in data) {
-    const { message } = data as { message: unknown };
+    const { message, details } = data as { message: unknown; details?: unknown };
+    const first = Array.isArray(details) ? details.find((d) => typeof d === 'string' && d) : undefined;
+    if (message === 'Datos inválidos.' && typeof first === 'string') return first;
     if (typeof message === 'string') return message || null;
     if (Array.isArray(message)) return message.filter((m) => typeof m === 'string').join('\n') || null;
   }

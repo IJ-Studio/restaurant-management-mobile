@@ -34,4 +34,33 @@ describe('ChangeReservationStatusUseCase', () => {
 
     await expect(useCase.execute('r-1', 'cancelada', 'x'.repeat(301))).rejects.toThrow('hasta 300');
   });
+
+  it('una reserva ya cerrada no llama al API (conflicto con mensaje)', async () => {
+    const { useCase, repository } = setup();
+    await expect(
+      useCase.execute('r-1', 'confirmada', undefined, { status: 'completada' }),
+    ).rejects.toMatchObject({ kind: 'conflict', message: 'Esa reserva ya no se puede modificar.' });
+    expect(repository.changeStatus).not.toHaveBeenCalled();
+  });
+
+  it('pendiente → completada se rechaza antes de llamar al API', async () => {
+    const { useCase, repository } = setup();
+    await expect(
+      useCase.execute('r-1', 'completada', undefined, { status: 'pendiente' }),
+    ).rejects.toMatchObject({ kind: 'conflict' });
+    expect(repository.changeStatus).not.toHaveBeenCalled();
+  });
+
+  it('no_show antes de la hora se rechaza; después se envía', async () => {
+    const { useCase, repository } = setup();
+    const futura = new Date(Date.now() + 3_600_000);
+    await expect(
+      useCase.execute('r-1', 'no_show', undefined, { status: 'confirmada', dateTime: futura }),
+    ).rejects.toMatchObject({ kind: 'conflict' });
+    await useCase.execute('r-1', 'no_show', undefined, {
+      status: 'confirmada',
+      dateTime: new Date(Date.now() - 3_600_000),
+    });
+    expect(repository.changeStatus).toHaveBeenCalledWith('r-1', 'no_show', undefined);
+  });
 });

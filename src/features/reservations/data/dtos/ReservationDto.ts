@@ -2,6 +2,8 @@
 export interface ReservationDto {
   id: string;
   mesaId: number | null;
+  /** Número de la mesa; puede faltar si el API es anterior al 28-nov. */
+  mesaNumero?: string | null;
   clienteNombre: string;
   clienteTelefono: string | null;
   clienteEmail: string | null;

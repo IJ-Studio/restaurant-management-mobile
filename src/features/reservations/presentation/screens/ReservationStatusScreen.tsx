@@ -8,7 +8,8 @@ import { Notice } from '../../../../shared/presentation/components/Notice';
 import { TextField } from '../../../../shared/presentation/components/TextField';
 import { colors, spacing, typography } from '../../../../shared/presentation/theme';
 import { mailtoUrl, whatsappUrl } from '../components/contact';
-import { statusLabel, STATUS_OPTIONS } from '../components/reservationLabels';
+import { statusLabel } from '../components/reservationLabels';
+import { ALREADY_CLOSED, isFinalStatus, nextStatuses } from '../../domain/entities/reservationTransitions';
 import type { ReservationsStackParamList } from '../navigation/ReservationsNavigator';
 import { useReservationStatus } from '../viewmodels/useReservationStatus';
 
@@ -16,12 +17,19 @@ type Props = NativeStackScreenProps<ReservationsStackParamList, 'ReservationStat
 
 /** Cambiar el estado de una reservación (administrador), con los mismos pasos que la web. */
 export function ReservationStatusScreen({ route, navigation }: Props) {
-  const { id, customerName, status: current, summary, when, phone, email } = route.params;
+  const { id, customerName, status: current, summary, when, phone, email, dateTime } = route.params;
+  const reservedAt = dateTime ? new Date(dateTime) : undefined;
+  // Solo lo que el API acepta desde el estado actual (G-02); una reserva cerrada no ofrece cambios.
+  const closed = isFinalStatus(current);
+  const options = [current, ...nextStatuses(current, reservedAt)];
   const greeting = `Hola, ${customerName}. Te escribimos de El Quijote por tu reserva del ${when ?? summary}.`;
   const whatsapp = whatsappUrl(phone, greeting);
   const mail = mailtoUrl(email, `Tu reserva en El Quijote del ${when ?? summary}`, `${greeting}\n\n`);
-  const vm = useReservationStatus(id, current, (saved) =>
-    navigation.navigate('ReservationsList', { notice: `Estado guardado: ${statusLabel(saved)}` }),
+  const vm = useReservationStatus(
+    id,
+    current,
+    (saved) => navigation.navigate('ReservationsList', { notice: `Estado guardado: ${statusLabel(saved)}` }),
+    reservedAt,
   );
 
   return (
@@ -62,7 +70,7 @@ export function ReservationStatusScreen({ route, navigation }: Props) {
       <Card style={styles.card}>
         <Text style={styles.label}>Estado</Text>
         <View style={styles.options} accessibilityRole="radiogroup">
-          {STATUS_OPTIONS.map((option) => (
+          {options.map((option) => (
             <Chip
               key={option}
               label={statusLabel(option)}
@@ -71,6 +79,7 @@ export function ReservationStatusScreen({ route, navigation }: Props) {
             />
           ))}
         </View>
+        {closed && <Notice message={ALREADY_CLOSED} />}
         {vm.cancelling && (
           <TextField
             label="Motivo de la cancelación"
@@ -88,7 +97,7 @@ export function ReservationStatusScreen({ route, navigation }: Props) {
         label="Guardar estado"
         onPress={vm.submit}
         loading={vm.isSaving}
-        disabled={vm.unchanged}
+        disabled={vm.unchanged || closed}
         style={styles.submit}
       />
       <Button label="Cancelar" variant="ghost" onPress={() => navigation.goBack()} />

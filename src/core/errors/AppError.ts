@@ -5,6 +5,7 @@ export type AppErrorKind =
   | 'forbidden'
   | 'not-found'
   | 'validation'
+  | 'conflict'
   | 'rate-limit'
   | 'server'
   | 'unknown';
@@ -31,6 +32,8 @@ export function kindFromStatus(status: number): AppErrorKind {
   if (status === 401) return 'unauthorized';
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not-found';
+  // Mesa ocupada, reserva ya cerrada, pedido ya cobrado: repetirlo da lo mismo (no se reintenta).
+  if (status === 409) return 'conflict';
   if (status === 429) return 'rate-limit';
   if (status >= 500) return 'server';
   return 'unknown';

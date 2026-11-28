@@ -72,6 +72,7 @@ export function ReservationsScreen() {
                       status: item.status,
                       summary: `${formatDateTime(item.dateTime)} · ${reservationSummary(item)}`,
                       when: formatDateTime(item.dateTime),
+                      dateTime: item.dateTime,
                       phone: item.customerPhone,
                       email: item.customerEmail,
                     })

@@ -3,6 +3,7 @@ import {
   FORBIDDEN_MESSAGE,
   SERVER_ERROR_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
+  isRetryable,
 } from '../../errors/AppError';
 import { UNTRUSTED_SERVER_MESSAGE } from '../certificatePinning';
 import { HttpClient, type HttpClientOptions } from '../httpClient';
@@ -261,6 +262,31 @@ describe('HttpClient', () => {
         jsonResponse(400, { message: ['email must be an email', 'password too short'] }),
       );
     await expect(makeClient(fetchFn).get('x')).rejects.toThrow('email must be an email\npassword too short');
+  });
+
+  it('una validación del API muestra el motivo de `details`, no «Datos inválidos.»', async () => {
+    const fetchFn = jest.fn().mockImplementation(async () =>
+      jsonResponse(400, {
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Datos inválidos.',
+        details: ['Escribe el motivo de la cancelación.'],
+      }),
+    );
+    await expect(makeClient(fetchFn).get('x')).rejects.toThrow('Escribe el motivo de la cancelación.');
+  });
+
+  it('un 409 es un conflicto con el texto del API y no se reintenta', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockImplementation(async () =>
+        jsonResponse(409, { message: 'Esa mesa ya está reservada a esa hora.' }),
+      );
+    const error = await makeClient(fetchFn)
+      .get('x')
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ kind: 'conflict', message: 'Esa mesa ya está reservada a esa hora.' });
+    expect(isRetryable(error)).toBe(false);
   });
 
   it('usa un mensaje genérico cuando la respuesta no trae uno', async () => {

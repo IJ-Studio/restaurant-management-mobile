@@ -10,6 +10,8 @@ export interface Reservation {
   dateTime: string;
   partySize: number;
   tableId?: number;
+  /** Número visible de la mesa («A03»); el API lo manda desde el 28-nov. */
+  tableNumber?: string;
   occasion?: string;
   specialRequests?: string;
   status: ReservationStatus | string;

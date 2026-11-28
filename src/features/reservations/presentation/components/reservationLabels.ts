@@ -14,9 +14,8 @@ export function statusLabel(status: string): string {
 
 export function reservationSummary(reservation: Reservation): string {
   const people = `${reservation.partySize} ${reservation.partySize === 1 ? 'persona' : 'personas'}`;
-  const table = reservation.tableId ? `Mesa ${reservation.tableId}` : 'Sin mesa';
+  // El número que ve el personal («A03»); el id solo si el API no lo manda.
+  const mesa = reservation.tableNumber ?? reservation.tableId;
+  const table = mesa ? `Mesa ${mesa}` : 'Sin mesa';
   return [people, table, statusLabel(reservation.status)].join(' · ');
 }
-
-/** Estados que el administrador puede elegir, en el orden de la web. */
-export const STATUS_OPTIONS = ['pendiente', 'confirmada', 'completada', 'cancelada', 'no_show'] as const;

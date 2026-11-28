@@ -13,6 +13,7 @@ export function useReservationStatus(
   id: string,
   current: string,
   onSaved: (status: ReservationStatus) => void,
+  dateTime?: Date,
 ) {
   const { changeReservationStatusUseCase } = useDependencies();
   const queryClient = useQueryClient();
@@ -22,7 +23,11 @@ export function useReservationStatus(
   const cancelling = status === 'cancelada';
 
   const save = useMutation({
-    mutationFn: () => changeReservationStatusUseCase.execute(id, status as ReservationStatus, reason),
+    mutationFn: () =>
+      changeReservationStatusUseCase.execute(id, status as ReservationStatus, reason, {
+        status: current,
+        dateTime,
+      }),
     onSuccess: async () => {
       feedback.success();
       await queryClient.invalidateQueries({ queryKey: reservationQueryKeys.all });

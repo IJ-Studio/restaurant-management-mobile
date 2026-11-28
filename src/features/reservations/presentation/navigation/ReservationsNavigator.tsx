@@ -15,6 +15,8 @@ export type ReservationsStackParamList = {
     summary: string;
     /** Para escribir al cliente (Fase 4.6). */
     when?: string;
+    /** ISO de la reserva: «No se presentó» solo se ofrece cuando ya pasó la hora. */
+    dateTime?: string;
     phone?: string;
     email?: string;
   };
