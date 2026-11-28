@@ -23,3 +23,5 @@
 | `npx tsc --noEmit` | 0 | 0 |
 | `npx eslint . --max-warnings 0` | 0 | 0 |
 | Cruzadas contra el API local | — | 7/7 (dos corridas seguidas) |
+| `npm run test:acceptance` | 24/24 | 24/24 (CA-2 de HU-04 al día con los mensajes del API) |
+| `npm run test:stress` (en esta máquina) | 12/14 | 12/14: los mismos 2 por tiempo (`ui.stress` p95 331 ms > 300 y `burst` 503), iguales en `develop`; van en su propio workflow |
