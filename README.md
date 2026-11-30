@@ -38,8 +38,12 @@ Escanea el código QR con Expo Go, o presiona `a` (Android) / `i` (iOS) en la te
 Scripts de calidad:
 
 ```bash
-npm run lint   # análisis estático
-npm test       # pruebas con Jest + React Native Testing Library
+npm run lint          # ESLint + eslint-plugin-security (0 warnings)
+npm run typecheck     # tsc --noEmit
+npm run format:check  # Prettier (npm run format para corregir)
+npm run audit         # npm audit High/Critical (excepciones en audit-ci.jsonc)
+npm run duplication   # código duplicado ≤ 3% (jscpd)
+npm test              # pruebas con Jest + React Native Testing Library
 ```
 
 > [!NOTE]
@@ -51,7 +55,7 @@ Clean Architecture por features + MVVM.
 
 ```text
 src/
-├── core/                            # Configuración, cliente HTTP e inyección de dependencias
+├── core/                            # Configuración, cliente HTTP (Singleton), errores e inyección de dependencias
 ├── shared/presentation/components/  # Componentes reutilizables
 └── features/<feature>/
     ├── domain/                      # Entidades, interfaces de repositorio y casos de uso
@@ -66,6 +70,9 @@ flowchart LR
 
 - Dependencias: `presentation → domain ← data`.
 - El dominio no depende de librerías de UI ni de SDKs externos.
+- Features: `auth`, `menu`, `reservations`, `orders`, `notifications`, `admin`.
+- Detalle de capas, Dependency Injection y reglas: [docs/architecture.md](docs/architecture.md).
+- Contrato del backend: [docs/api-endpoints.md](docs/api-endpoints.md).
 
 **Referencias:** [The Clean Architecture (Robert C. Martin)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) · [Model-View-ViewModel (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/architecture/maui/mvvm)
 
@@ -119,3 +126,23 @@ gitGraph
 
 > [!IMPORTANT]
 > `main` y `develop` están protegidas: no hay push directo, todo entra por Pull Request con CI en verde. `main` solo recibe merges desde `release/*` y `hotfix/*`.
+## Pipelines de CI
+
+| Workflow | Jobs | Qué bloquea | Reporte |
+|---|---|---|---|
+| `ci.yml` · etapa 1 | `static-analysis` | Errores de tipos, formato, warnings de ESLint, complejidad cognitiva > 15, duplicación > 3% | `static-analysis-report` + SARIF en Code scanning |
+| `ci.yml` · etapa 1 | `security` | npm audit High/Critical y secretos (Gitleaks, config en `.gitleaks.toml`) | Log del job |
+| `ci.yml` · etapa 2 | `unit-tests` | Pruebas unitarias; cobertura < 70% global o < 80% en casos de uso, datos y ViewModels | `unit-tests-report` |
+| `ci.yml` · etapa 3 | `integration-tests` | Pruebas de integración con el API falso y datos de prueba | `integration-tests-report` |
+| `ci.yml` · etapa 4 | `acceptance-tests` | Un criterio de aceptación de HU-01..HU-05 que falle o quede sin prueba | `acceptance-report` (JUnit + trazabilidad) |
+| `ci.yml` · etapa 5 | `performance-tests` | Render +10 % más lento (p10) o con más renders que `develop`; bundle de Android +5 % | `performance-report` (Reassure + bundle) |
+| `ci.yml` | `quality-gate` | Cualquier etapa que no termine en verde. **Check obligatorio** | Tabla en el Summary |
+| `stress-tests.yml` | `stress-tests` | p95 o memoria fuera de límite, o la app no se recupera de 5xx/timeouts. Nocturno, manual y PRs a `main`/`release/**` | `stress-report` |
+| `codeql.yml` | `codeql` | Alertas High/Critical de CodeQL (SAST) | Security → Code scanning |
+| `cd-preview.yml` / `cd-release.yml` | `build-preview` / release | APK por tag `sprint-*` / `v*`; esperan `quality-gate` en verde | — |
+| `cd-play-store.yml` | `play-store` | AAB firmado a Google Play (pista de pruebas internas, borrador) por tag `vX.Y.Z` en `main`; espera `quality-gate` en verde | [docs/deployment-google-play.md](docs/deployment-google-play.md) |
+
+Cada etapa de `ci.yml` solo corre si la anterior pasó (`needs:`). Detalle de etapas, umbrales y
+reportes: [docs/ci-cd.md](docs/ci-cd.md) y [docs/testing-strategy.md](docs/testing-strategy.md).
+
+Dependabot (`.github/dependabot.yml`) abre PRs semanales a `develop` para npm y GitHub Actions.
