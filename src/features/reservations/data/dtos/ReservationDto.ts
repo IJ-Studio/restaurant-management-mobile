@@ -2,6 +2,8 @@
 export interface ReservationDto {
   id: string;
   mesaId: number | null;
+  /** Número de la mesa; puede faltar si el API es anterior al 28-nov. */
+  mesaNumero?: string | null;
   clienteNombre: string;
   clienteTelefono: string | null;
   clienteEmail: string | null;
@@ -24,6 +26,12 @@ export interface CreateReservationRequestDto {
   ocasion?: string;
   peticionesEspeciales?: string;
   canal: string;
+  mesaId?: number;
+}
+
+/** Respuesta de GET /reservations/availability. */
+export interface AvailabilityDto {
+  mesasDisponibles: { id: number; numero: string; capacidad: number }[];
 }
 
 export interface CreateReservationResponseDto extends ReservationDto {

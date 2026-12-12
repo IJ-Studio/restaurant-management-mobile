@@ -1,7 +1,7 @@
 import type { Reservation } from '../../domain/entities/Reservation';
 
 const STATUS_LABEL: Record<string, string> = {
-  pendiente: 'Por confirmar',
+  pendiente: 'Pendiente',
   confirmada: 'Confirmada',
   cancelada: 'Cancelada',
   completada: 'Completada',
@@ -14,6 +14,8 @@ export function statusLabel(status: string): string {
 
 export function reservationSummary(reservation: Reservation): string {
   const people = `${reservation.partySize} ${reservation.partySize === 1 ? 'persona' : 'personas'}`;
-  const table = reservation.tableId ? `Mesa ${reservation.tableId}` : 'Sin mesa';
+  // El número que ve el personal («A03»); el id solo si el API no lo manda.
+  const mesa = reservation.tableNumber ?? reservation.tableId;
+  const table = mesa ? `Mesa ${mesa}` : 'Sin mesa';
   return [people, table, statusLabel(reservation.status)].join(' · ');
 }

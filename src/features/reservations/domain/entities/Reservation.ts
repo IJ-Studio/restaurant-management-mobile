@@ -10,6 +10,8 @@ export interface Reservation {
   dateTime: string;
   partySize: number;
   tableId?: number;
+  /** Número visible de la mesa («A03»); el API lo manda desde el 28-nov. */
+  tableNumber?: string;
   occasion?: string;
   specialRequests?: string;
   status: ReservationStatus | string;
@@ -25,6 +27,15 @@ export interface NewReservation {
   occasion?: string;
   specialRequests?: string;
   channel: ReservationChannel;
+  /** Mesa elegida; sin ella el API asigna la primera libre con lugar. */
+  tableId?: number;
+}
+
+/** Mesa libre para la fecha, hora y personas de la reservación. */
+export interface FreeTable {
+  id: number;
+  number: string;
+  capacity: number;
 }
 
 export interface CreatedReservation {

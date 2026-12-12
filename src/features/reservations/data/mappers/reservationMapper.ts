@@ -16,6 +16,7 @@ export function toReservation(dto: ReservationDto): Reservation {
     dateTime: toIsoTimestamp(dto.fechaHora),
     partySize: dto.numComensales,
     tableId: dto.mesaId ?? undefined,
+    tableNumber: dto.mesaNumero ?? undefined,
     occasion: dto.ocasion ?? undefined,
     specialRequests: dto.peticionesEspeciales ?? undefined,
     status: dto.estatus ?? 'confirmada',
@@ -33,6 +34,7 @@ export function toCreateRequest(reservation: NewReservation): CreateReservationR
     ocasion: reservation.occasion,
     peticionesEspeciales: reservation.specialRequests,
     canal: reservation.channel,
+    ...(reservation.tableId ? { mesaId: reservation.tableId } : {}),
   };
 }
 
