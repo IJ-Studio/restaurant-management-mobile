@@ -36,13 +36,11 @@ export class OrderRepositoryImpl implements OrderRepository {
 
   /** Solo se mandan id y cantidad: el precio lo toma el servidor de la base de datos. */
   async createTableOrder(
-    waiterId: number,
     tableNumber: string,
     lines: OrderLine[],
     details: { guests?: number; kitchenNote?: string } = {},
   ): Promise<string> {
     const response = await this.remote.createTableOrder({
-      usuarioId: waiterId,
       mesa: tableNumber,
       items: lines.map((line) => ({
         platilloId: line.dishId,
@@ -108,6 +106,12 @@ export class OrderRepositoryImpl implements OrderRepository {
   }
 
   /** El monto lo calcula el API con el total guardado; aquí solo viajan método, propina y efectivo. */
+  async createCardIntent(orderId: string): Promise<{ clientSecret: string }> {
+    const { clientSecret } = await this.remote.createCardIntent(orderId);
+    if (!clientSecret) throw new AppError('server', 'No se pudo preparar el cobro con tarjeta.');
+    return { clientSecret };
+  }
+
   async charge(orderId: string, request: ChargeRequest): Promise<ChargeReceipt> {
     try {
       const response = await this.remote.charge(orderId, {
